@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Panel — Cilebar EduData v2.1</title>
+  <title>Admin Panel — Cilebar EduData v2.5</title>
+  <link rel="icon" type="image/png" href="logo.png" />
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
@@ -16,16 +17,39 @@
     </div>
   </div>
 
-  <div id="panelView" class="hidden max-w-6xl mx-auto px-4 py-8 space-y-6">
+  <div id="panelView" class="hidden max-w-7xl mx-auto px-4 py-8 space-y-6">
     <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold text-slate-900">Admin &amp; Config Panel v2.1</h1>
-        <p class="text-xs text-slate-500">Kelola ticker, tipe/opsi periode modul, deadline, form builder, dan log arsip.</p>
+        <h1 class="text-2xl font-bold text-slate-900">Admin &amp; Config Panel v2.5</h1>
+        <p class="text-xs text-slate-500">Matriks kelengkapan Tahap 1 / Semester 1 &amp; Tahap 2 / Semester 2, export CSV rekonsiliasi, form builder, dan log Drive.</p>
       </div>
       <a href="index.html" class="text-sm text-blue-600 font-semibold hover:underline">Lihat Landing Page →</a>
     </div>
 
-    <!-- Ticker -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-slate-900">Matriks Kelengkapan Detail (Rekonsiliasi Kabupaten)</h2>
+          <p class="text-xs text-slate-500">Menampilkan ceklis tiap item form per sekolah. Data Semester 1/Ganjil otomatis masuk Tahap 1, Semester 2/Genap masuk Tahap 2.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <select id="matrixModulSelect" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+          <select id="matrixPeriodeSelect" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+            <option value="TAHAP 2" selected>TAHAP 2 / Semester 2</option>
+            <option value="TAHAP 1">TAHAP 1 / Semester 1</option>
+            <option value="ALL">ALL (Gabungan)</option>
+          </select>
+          <button id="exportCsvBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">Export CSV</button>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead id="matrixHead" class="bg-slate-50 border-b"></thead>
+          <tbody id="matrixBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
       <h2 class="font-bold text-slate-900">Pengaturan Informasi Berjalan (Ticker)</h2>
       <input id="tickerInput" type="text" class="w-full border border-slate-300 rounded-xl px-4 py-2 text-sm" placeholder="Ketik pengumuman untuk halaman utama..." />
@@ -35,7 +59,6 @@
       </div>
     </div>
 
-    <!-- Edit / Tambah Modul -->
     <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
       <h2 class="font-bold text-slate-900">Tambah / Edit Modul &amp; Periode</h2>
       <div class="grid md:grid-cols-3 gap-3">
@@ -47,7 +70,7 @@
           <option value="BULANAN">BULANAN</option>
           <option value="NONE">NONE (Tanpa Periode)</option>
         </select>
-        <input id="mOpsiPeriode" placeholder="Opsi Periode (pisah koma, cth: SEMESTER 1,SEMESTER 2)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <input id="mOpsiPeriode" placeholder="Opsi Periode (pisah koma)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
         <input id="mDeadline" type="date" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
         <input id="mFolder" placeholder="Folder Drive (cth: 02_ARKAS)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
         <input id="mSheetLog" placeholder="Sheet Log (cth: LOG_ARKAS)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
@@ -60,7 +83,6 @@
       <div id="adminModulList" class="divide-y divide-slate-100 border-t pt-3"></div>
     </div>
 
-    <!-- Form Builder -->
     <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <h2 class="font-bold text-slate-900">Form Builder (CONFIG_FIELDS)</h2>
@@ -83,12 +105,16 @@
       <div id="fieldList" class="divide-y divide-slate-100"></div>
     </div>
 
-    <!-- Rekap & Link Drive Admin -->
     <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <h2 class="font-bold text-slate-900">Rekap Kiriman &amp; Link Drive (Khusus Admin)</h2>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <select id="logModulSelect" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+          <select id="logPeriodeSelect" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+            <option value="ALL">Semua Periode</option>
+            <option value="TAHAP 2" selected>TAHAP 2 / Semester 2</option>
+            <option value="TAHAP 1">TAHAP 1 / Semester 1</option>
+          </select>
           <button id="loadLogsBtn" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold px-4 py-2 rounded-lg">Muat Log</button>
         </div>
       </div>
@@ -107,6 +133,7 @@
     const API_URL = "https://script.google.com/macros/s/AKfycbzjZiNTeIG7iomPVL8Bfjg444zcjjOswI9W-BSb-lsEBUvcDYVJb1c0FpAAQGpNqi4knw/exec";
     let adminToken = "";
     let cacheData = null;
+    let lastMatrixRows = [];
 
     document.getElementById("loginBtn").addEventListener("click", async () => {
       const res = await fetch(API_URL, {
@@ -121,6 +148,21 @@
       loadAdmin();
     });
 
+    function syncPeriodeDropdowns(periodes) {
+      const dyn = (periodes || []).filter(p => p !== "TAHAP 2" && p !== "TAHAP 1");
+      ["matrixPeriodeSelect", "logPeriodeSelect"].forEach(id => {
+        const sel = document.getElementById(id);
+        dyn.forEach(p => {
+          if (!Array.from(sel.options).some(o => o.value === p)) {
+            const opt = document.createElement("option");
+            opt.value = p;
+            opt.textContent = p;
+            sel.appendChild(opt);
+          }
+        });
+      });
+    }
+
     async function loadAdmin() {
       const res = await fetch(API_URL + "?action=bootstrap");
       cacheData = await res.json();
@@ -128,8 +170,10 @@
       document.getElementById("tickerActive").checked = !!cacheData.ticker.active;
 
       const modOpts = cacheData.modul.map(m => `<option value="${m.MODUL_ID}">${m.MODUL_ID} - ${m.NAMA_MODUL}</option>`).join("");
+      document.getElementById("matrixModulSelect").innerHTML = modOpts;
       document.getElementById("builderModulSelect").innerHTML = modOpts;
       document.getElementById("logModulSelect").innerHTML = modOpts;
+      syncPeriodeDropdowns(cacheData.periodes || []);
 
       document.getElementById("adminModulList").innerHTML = cacheData.modul.map(m => {
         const active = String(m.STATUS_AKTIF).toUpperCase() === "TRUE";
@@ -149,7 +193,80 @@
       }).join("");
 
       renderFields();
+      renderMatrix();
     }
+
+    function renderMatrix() {
+      if (!cacheData) return;
+      const mid = document.getElementById("matrixModulSelect").value || "ARKAS";
+      const pKey = document.getElementById("matrixPeriodeSelect").value || "TAHAP 2";
+      const fields = (cacheData.fields || [])
+        .filter(f => f.MODUL_ID === mid)
+        .sort((a, b) => Number(a.URUTAN || 0) - Number(b.URUTAN || 0));
+
+      document.getElementById("matrixHead").innerHTML = `
+        <tr>
+          <th class="py-2 px-2">NPSN</th>
+          <th class="py-2 px-2">Nama Sekolah</th>
+          ${fields.map(f => `<th class="py-2 px-2">${f.URUTAN}. ${f.LABEL_FIELD}</th>`).join("")}
+          <th class="py-2 px-2">Progres</th>
+          <th class="py-2 px-2">Status</th>
+        </tr>
+      `;
+
+      lastMatrixRows = [];
+      document.getElementById("matrixBody").innerHTML = (cacheData.monitoring || []).map(r => {
+        const bucket = r.detail?.[mid]?.[pKey] || { items: [], count: 0 };
+        const items = bucket.items || [];
+        const checks = fields.map(f => {
+          return items.some(it => Number(it.urutan) === Number(f.URUTAN) || String(it.label).trim() === String(f.LABEL_FIELD).trim());
+        });
+        const doneCount = checks.filter(Boolean).length;
+        const totalCount = fields.length;
+        const status = totalCount > 0 && doneCount >= totalCount ? "Lengkap" : doneCount > 0 ? "Sebagian" : "Belum";
+
+        lastMatrixRows.push({ npsn: r.npsn, nama: r.nama, checks, doneCount, totalCount, status });
+
+        const badgeCls = status === "Lengkap" ? "bg-emerald-100 text-emerald-700" : status === "Sebagian" ? "bg-amber-100 text-amber-700" : "bg-rose-100 text-rose-700";
+        return `
+          <tr>
+            <td class="py-2 px-2 font-mono">${r.npsn}</td>
+            <td class="py-2 px-2 font-medium">${r.nama}</td>
+            ${checks.map(ok => `<td class="py-2 px-2">${ok ? '<span class="text-emerald-600 font-bold">✓</span>' : '<span class="text-slate-300">-</span>'}</td>`).join("")}
+            <td class="py-2 px-2 font-semibold">${doneCount}/${totalCount}</td>
+            <td class="py-2 px-2"><span class="px-2 py-0.5 rounded-full font-semibold ${badgeCls}">${status}</span></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("matrixModulSelect").addEventListener("change", renderMatrix);
+    document.getElementById("matrixPeriodeSelect").addEventListener("change", renderMatrix);
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const mid = document.getElementById("matrixModulSelect").value || "ARKAS";
+      const pKey = document.getElementById("matrixPeriodeSelect").value || "TAHAP 2";
+      const fields = (cacheData.fields || []).filter(f => f.MODUL_ID === mid).sort((a,b) => Number(a.URUTAN||0) - Number(b.URUTAN||0));
+      const header = ["NPSN", "NAMA_SEKOLAH", ...fields.map(f => f.LABEL_FIELD), "PROGRES", "STATUS"];
+      const lines = [header.join(",")];
+      lastMatrixRows.forEach(r => {
+        const row = [
+          `"${r.npsn}"`,
+          `"${r.nama.replace(/"/g, '""')}"`,
+          ...r.checks.map(ok => ok ? "YA" : "BELUM"),
+          `"${r.doneCount}/${r.totalCount}"`,
+          `"${r.status}"`
+        ];
+        lines.push(row.join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `REKAP_${mid}_${pKey.replace(/\s+/g, "_")}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
 
     function fillModul(modulId) {
       const m = cacheData.modul.find(x => x.MODUL_ID === modulId);
@@ -244,7 +361,8 @@
 
     document.getElementById("loadLogsBtn").addEventListener("click", async () => {
       const mid = document.getElementById("logModulSelect").value;
-      const res = await fetch(`${API_URL}?action=adminLogs&token=${encodeURIComponent(adminToken)}&modulId=${encodeURIComponent(mid)}`);
+      const pKey = document.getElementById("logPeriodeSelect").value;
+      const res = await fetch(`${API_URL}?action=adminLogs&token=${encodeURIComponent(adminToken)}&modulId=${encodeURIComponent(mid)}&periode=${encodeURIComponent(pKey)}`);
       const data = await res.json();
       if (!data.ok) { alert(data.error); return; }
       document.getElementById("logBody").innerHTML = (data.logs || []).map(l => `

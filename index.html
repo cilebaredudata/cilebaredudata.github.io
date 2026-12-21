@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cilebar EduData — Portal Pelaporan Pendidikan</title>
+  <link rel="icon" type="image/png" href="logo.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @keyframes marquee { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
@@ -20,7 +21,7 @@
   <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
     <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-teal-500 flex items-center justify-center text-white font-bold shadow-sm">CE</div>
+        <img src="logo.png" alt="Logo Cilebar EduData" class="w-10 h-10 object-contain" />
         <div>
           <h1 class="font-bold text-slate-900 leading-tight">Cilebar EduData</h1>
           <p class="text-xs text-slate-500">Kecamatan Cilebar • Kabupaten Karawang</p>
@@ -71,9 +72,16 @@
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
         <div>
           <h3 class="font-bold text-lg text-slate-900">Papan Monitoring Status Pelaporan</h3>
-          <p class="text-xs text-slate-500">Demi privasi, tautan unduh file hanya dapat diakses oleh Admin Kecamatan.</p>
+          <p class="text-xs text-slate-500">Klik nama sekolah untuk melihat rincian data terkirim &amp; verifikasi NPSN untuk edit/kirim ulang.</p>
         </div>
-        <input id="searchInput" type="text" placeholder="Cari Nama Sekolah atau NPSN..." class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm w-full md:w-72 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <div class="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+          <select id="periodeFilter" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="TAHAP 2" selected>Periode: TAHAP 2 / Semester 2</option>
+            <option value="TAHAP 1">Periode: TAHAP 1 / Semester 1</option>
+            <option value="ALL">Semua Periode (Gabungan)</option>
+          </select>
+          <input id="searchInput" type="text" placeholder="Cari Nama Sekolah atau NPSN..." class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-sm text-left">
@@ -85,12 +93,37 @@
   </main>
 
   <footer class="max-w-6xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    &copy; 2026 Cilebar EduData • Platform Pelaporan Data Pendidikan Kec. Cilebar v2.1
+    &copy; 2026 Cilebar EduData • Platform Pelaporan Data Pendidikan Kec. Cilebar v2.5
   </footer>
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbzjZiNTeIG7iomPVL8Bfjg444zcjjOswI9W-BSb-lsEBUvcDYVJb1c0FpAAQGpNqi4knw/exec";
     let globalData = null;
+
+    function getBucket(row, modulId, periodeKey) {
+      const modDetail = (row.detail && row.detail[modulId]) || {};
+      if (periodeKey === "ALL") {
+        return modDetail["ALL"] || null;
+      }
+      return modDetail[periodeKey] || null;
+    }
+
+    function formatStatusBadge(row, modulId, periodeKey) {
+      const bucket = getBucket(row, modulId, periodeKey);
+      const total = bucket && bucket.total ? bucket.total : ((globalData.fieldsByModul && globalData.fieldsByModul[modulId]) ? globalData.fieldsByModul[modulId].length : 0);
+      const count = bucket ? bucket.count : 0;
+
+      if (!bucket || count === 0) {
+        return `<span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700">Belum</span>`;
+      }
+      const labels = (bucket.items || []).map(it => it.label || `Item ${it.urutan}`).join(", ");
+      const ratio = total > 0 ? `${count}/${total}` : `${count} item`;
+      const isComplete = total > 0 && count >= total;
+      const cls = isComplete ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200";
+      const prefix = isComplete ? "✓ Lengkap" : "Sebagian";
+      return `<span title="${labels.replace(/"/g, '&quot;')}" class="inline-block text-xs font-semibold px-2.5 py-1 rounded-full ${cls}">${prefix} (${ratio})</span>
+              <div class="text-[11px] text-slate-500 mt-1 max-w-[220px] truncate" title="${labels.replace(/"/g, '&quot;')}">${labels}</div>`;
+    }
 
     async function loadData() {
       try {
@@ -102,6 +135,17 @@
           document.getElementById("tickerBar").classList.remove("hidden");
           document.getElementById("tickerText").textContent = "INFORMASI TERKINI: " + globalData.ticker.text;
         }
+
+        const pSel = document.getElementById("periodeFilter");
+        const dynamicPeriodes = (globalData.periodes || []).filter(p => p !== "TAHAP 2" && p !== "TAHAP 1");
+        dynamicPeriodes.forEach(p => {
+          if (!Array.from(pSel.options).some(o => o.value === p)) {
+            const opt = document.createElement("option");
+            opt.value = p;
+            opt.textContent = "Periode: " + p;
+            pSel.appendChild(opt);
+          }
+        });
 
         const activeModuls = globalData.modul.filter(m => String(m.STATUS_AKTIF).toUpperCase() === "TRUE");
         document.getElementById("modulContainer").innerHTML = activeModuls.map(m => {
@@ -123,51 +167,73 @@
           `;
         }).join("");
 
-        const total = globalData.monitoring.length;
-        let lengkap = 0, sebagian = 0, belum = 0;
-        globalData.monitoring.forEach(r => {
-          const count = activeModuls.filter(m => r.status[m.MODUL_ID] === "Sudah").length;
-          if (activeModuls.length > 0 && count === activeModuls.length) lengkap++;
-          else if (count > 0) sebagian++;
-          else belum++;
-        });
-        document.getElementById("statTotal").textContent = total;
-        document.getElementById("statLengkap").textContent = lengkap;
-        document.getElementById("statSebagian").textContent = sebagian;
-        document.getElementById("statBelum").textContent = belum;
-
-        renderTable("");
+        renderView();
       } catch (err) {
         document.getElementById("modulContainer").innerHTML = `<div class="bg-rose-50 border border-rose-200 text-rose-700 p-4 rounded-xl text-sm">Gagal memuat data dari server.</div>`;
       }
     }
 
-    function renderTable(keyword) {
+    function renderView() {
+      if (!globalData) return;
+      const periodeKey = document.getElementById("periodeFilter").value || "TAHAP 2";
+      const keyword = document.getElementById("searchInput").value || "";
       const activeModuls = globalData.modul.filter(m => String(m.STATUS_AKTIF).toUpperCase() === "TRUE");
+
+      const total = globalData.monitoring.length;
+      let lengkap = 0, sebagian = 0, belum = 0;
+      globalData.monitoring.forEach(r => {
+        let completeCount = 0;
+        let anyCount = 0;
+        activeModuls.forEach(m => {
+          const b = getBucket(r, m.MODUL_ID, periodeKey);
+          const t = b && b.total ? b.total : ((globalData.fieldsByModul && globalData.fieldsByModul[m.MODUL_ID]) ? globalData.fieldsByModul[m.MODUL_ID].length : 0);
+          const c = b ? b.count : 0;
+          if (c > 0) anyCount++;
+          if (t > 0 && c >= t) completeCount++;
+        });
+        if (activeModuls.length > 0 && completeCount === activeModuls.length) lengkap++;
+        else if (anyCount > 0) sebagian++;
+        else belum++;
+      });
+      document.getElementById("statTotal").textContent = total;
+      document.getElementById("statLengkap").textContent = lengkap;
+      document.getElementById("statSebagian").textContent = sebagian;
+      document.getElementById("statBelum").textContent = belum;
+
       document.getElementById("monitorHead").innerHTML = `
         <tr>
           <th class="py-3 px-3">NPSN</th>
           <th class="py-3 px-3">Nama Sekolah</th>
-          ${activeModuls.map(m => `<th class="py-3 px-3">${m.MODUL_ID}</th>`).join("")}
+          ${activeModuls.map(m => `<th class="py-3 px-3">${m.MODUL_ID} (${periodeKey})</th>`).join("")}
           <th class="py-3 px-3">Update Terakhir</th>
         </tr>
       `;
       const q = keyword.toLowerCase();
       const rows = globalData.monitoring.filter(r => r.nama.toLowerCase().includes(q) || r.npsn.includes(q));
-      document.getElementById("monitorBody").innerHTML = rows.map(r => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-3 px-3 font-mono text-xs">${r.npsn}</td>
-          <td class="py-3 px-3 font-medium">${r.nama}</td>
-          ${activeModuls.map(m => {
-            const ok = r.status[m.MODUL_ID] === "Sudah";
-            return `<td class="py-3 px-3"><span class="text-xs font-semibold px-2.5 py-1 rounded-full ${ok ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${ok ? '✓ Sudah' : 'Belum'}</span></td>`;
-          }).join("")}
-          <td class="py-3 px-3 text-slate-500 text-xs">${r.lastUpdate}</td>
-        </tr>
-      `).join("");
+      document.getElementById("monitorBody").innerHTML = rows.map(r => {
+        let lastTs = r.lastUpdate;
+        if (periodeKey !== "ALL") {
+          const dates = activeModuls
+            .map(m => getBucket(r, m.MODUL_ID, periodeKey)?.lastUpdate)
+            .filter(d => d && d !== "-");
+          lastTs = dates.length ? dates[dates.length - 1] : "-";
+        }
+        const detailUrl = `sekolah.html?npsn=${encodeURIComponent(r.npsn)}&periode=${encodeURIComponent(periodeKey)}`;
+        return `
+          <tr class="hover:bg-slate-50 align-top">
+            <td class="py-3 px-3 font-mono text-xs">${r.npsn}</td>
+            <td class="py-3 px-3 font-medium">
+              <a href="${detailUrl}" class="text-blue-700 hover:text-blue-900 hover:underline font-semibold">${r.nama}</a>
+            </td>
+            ${activeModuls.map(m => `<td class="py-3 px-3">${formatStatusBadge(r, m.MODUL_ID, periodeKey)}</td>`).join("")}
+            <td class="py-3 px-3 text-slate-500 text-xs">${lastTs}</td>
+          </tr>
+        `;
+      }).join("");
     }
 
-    document.getElementById("searchInput").addEventListener("input", e => renderTable(e.target.value));
+    document.getElementById("periodeFilter").addEventListener("change", renderView);
+    document.getElementById("searchInput").addEventListener("input", renderView);
     loadData();
   </script>
 </body>

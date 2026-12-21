@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detail Laporan Sekolah — Cilebar EduData</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+      <a href="index.html" class="font-semibold text-blue-600 text-sm hover:underline">← Kembali ke Monitoring</a>
+      <span class="text-xs text-slate-500 font-medium">Cilebar EduData v2.5</span>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-8 space-y-6">
+    <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">Rekap Data Terkirim Sekolah</span>
+        <h1 id="schoolName" class="text-2xl font-bold text-slate-900 mt-2">Memuat data sekolah...</h1>
+        <p id="schoolMeta" class="text-xs text-slate-500 mt-1">NPSN: -</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <select id="periodeFilter" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+          <option value="ALL">Semua Periode</option>
+          <option value="TAHAP 2">TAHAP 2 / Semester 2</option>
+          <option value="TAHAP 1">TAHAP 1 / Semester 1</option>
+        </select>
+        <button id="openVerifyBtn" class="bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">
+          Edit / Kirim Ulang Data
+        </button>
+      </div>
+    </section>
+
+    <section id="verifyBanner" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl px-5 py-3.5 text-sm flex items-center justify-between gap-3">
+      <span>✓ Verifikasi NPSN berhasil. Mode <b>Edit / Kirim Ulang</b> aktif.</span>
+      <button id="lockEditBtn" class="text-xs font-semibold underline">Kunci Kembali</button>
+    </section>
+
+    <section id="checklistSection" class="space-y-4"></section>
+
+    <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
+      <h2 class="font-bold text-slate-900">Riwayat Pengiriman Lengkap</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-50 border-b">
+            <tr>
+              <th class="py-2 px-2">Waktu</th>
+              <th class="py-2 px-2">Modul</th>
+              <th class="py-2 px-2">Periode</th>
+              <th class="py-2 px-2">Item</th>
+              <th class="py-2 px-2">Nama File / Nilai</th>
+              <th class="py-2 px-2">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Verifikasi NPSN -->
+  <div id="verifyModal" class="hidden fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-30">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <h3 class="text-lg font-bold text-slate-900">Verifikasi NPSN Sekolah</h3>
+      <p class="text-xs text-slate-500">Masukkan 8 digit NPSN sekolah yang sesuai untuk mengaktifkan edit atau kirim ulang file.</p>
+      <input id="verifyNpsnInput" type="text" placeholder="Contoh: 20236079" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm font-mono" />
+      <p id="verifyError" class="text-xs text-rose-600 hidden"></p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelVerifyBtn" class="px-4 py-2 rounded-xl text-sm bg-slate-100 hover:bg-slate-200">Batal</button>
+        <button id="confirmVerifyBtn" class="px-4 py-2 rounded-xl text-sm bg-blue-600 hover:bg-blue-700 text-white font-semibold">Verifikasi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Edit / Kirim Ulang Item -->
+  <div id="editModal" class="hidden fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-30">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <h3 class="text-lg font-bold text-slate-900">Edit / Kirim Ulang Dokumen</h3>
+      <div class="bg-slate-50 rounded-xl p-3 text-xs space-y-1">
+        <div><b>Modul:</b> <span id="editModulLabel"></span></div>
+        <div><b>Item:</b> <span id="editFieldLabel"></span></div>
+        <div><b>Periode:</b> <span id="editPeriodeLabel"></span></div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih File Baru (.pdf/.xls/.xlsx, maks 5MB)</label>
+        <input id="editFileInput" type="file" accept=".pdf,.xls,.xlsx" class="w-full text-sm border border-dashed border-slate-300 rounded-xl p-3" />
+      </div>
+      <label class="flex items-center gap-2 text-xs text-slate-600">
+        <input id="replaceModeCheckbox" type="checkbox" checked />
+        Timpa catatan terakhir untuk item &amp; periode ini di log (file revisi tetap tersimpan di Drive)
+      </label>
+      <div id="editProgress" class="hidden text-xs text-blue-700 font-medium"></div>
+      <div class="flex justify-end gap-2">
+        <button id="cancelEditBtn" class="px-4 py-2 rounded-xl text-sm bg-slate-100 hover:bg-slate-200">Batal</button>
+        <button id="saveEditBtn" class="px-4 py-2 rounded-xl text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Simpan &amp; Kirim Ulang</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbzjZiNTeIG7iomPVL8Bfjg444zcjjOswI9W-BSb-lsEBUvcDYVJb1c0FpAAQGpNqi4knw/exec";
+    const params = new URLSearchParams(window.location.search);
+    const targetNpsn = (params.get("npsn") || "").trim();
+    const initialPeriode = (params.get("periode") || "ALL").trim();
+
+    let detailData = null;
+    let verifiedNpsn = "";
+    let pendingAction = null; // { type: 'edit', modulId, label, urutan, periodeRaw } or { type: 'form', modulId }
+    let activeEditItem = null;
+
+    function normalizePeriodeKey(raw) {
+      const s = String(raw || "").toUpperCase();
+      if (s.includes("TAHAP 2") || s.includes("JUL-DES") || s.includes("SEMESTER 2") || s.includes("GENAP")) return "TAHAP 2";
+      if (s.includes("TAHAP 1") || s.includes("JAN-JUN") || s.includes("SEMESTER 1") || s.includes("GANJIL")) return "TAHAP 1";
+      return s.trim();
+    }
+
+    function getDefaultPeriodeForModul(modul, selectedFilter) {
+      if (selectedFilter && selectedFilter !== "ALL") {
+        const raw = String(modul?.OPSI_PERIODE || "");
+        const opts = raw.split(",").map(s => s.trim()).filter(Boolean);
+        const match = opts.find(o => normalizePeriodeKey(o) === selectedFilter);
+        if (match) return match;
+        return selectedFilter === "TAHAP 2" ? "TAHAP 2 JUL-DES 2026" : "TAHAP 1 JAN-JUN 2026";
+      }
+      const raw = String(modul?.OPSI_PERIODE || "");
+      const opts = raw.split(",").map(s => s.trim()).filter(Boolean);
+      const t2 = opts.find(o => normalizePeriodeKey(o) === "TAHAP 2");
+      return t2 || opts[0] || "TAHAP 2 JUL-DES 2026";
+    }
+
+    async function loadSchoolDetail() {
+      if (!targetNpsn) {
+        document.getElementById("schoolName").textContent = "NPSN tidak ditemukan di URL.";
+        return;
+      }
+      const res = await fetch(`${API_URL}?action=schoolSubmissions&npsn=${encodeURIComponent(targetNpsn)}`);
+      detailData = await res.json();
+      if (!detailData.ok) {
+        document.getElementById("schoolName").textContent = detailData.error || "Gagal memuat data.";
+        return;
+      }
+
+      document.getElementById("schoolName").textContent = detailData.sekolah.nama;
+      document.getElementById("schoolMeta").textContent = `NPSN: ${detailData.sekolah.npsn} • Jenjang: ${detailData.sekolah.jenjang}`;
+      renderAll();
+    }
+
+    function renderAll() {
+      if (!detailData) return;
+      const pFilter = document.getElementById("periodeFilter").value || "ALL";
+      const moduls = (detailData.modul || []).filter(m => String(m.STATUS_AKTIF).toUpperCase() === "TRUE");
+      const submissions = detailData.submissions || [];
+
+      const filteredSubs = pFilter === "ALL"
+        ? submissions
+        : submissions.filter(s => s.periodeKey === pFilter);
+
+      document.getElementById("checklistSection").innerHTML = moduls.map(m => {
+        const mid = m.MODUL_ID;
+        const fields = (detailData.fields || [])
+          .filter(f => f.MODUL_ID === mid)
+          .sort((a, b) => Number(a.URUTAN || 0) - Number(b.URUTAN || 0));
+
+        const modSubs = filteredSubs.filter(s => s.modulId === mid);
+        const defaultPeriode = getDefaultPeriodeForModul(m, pFilter);
+
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 class="font-bold text-lg text-slate-900">${m.NAMA_MODUL} <span class="text-xs text-slate-400">(${pFilter})</span></h2>
+                <p class="text-xs text-slate-500">Rincian kelengkapan item sesuai form.</p>
+              </div>
+              <button onclick="requestFormEdit('${mid}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">
+                Edit / Upload di Form ${mid}
+              </button>
+            </div>
+            <div class="grid md:grid-cols-2 gap-3">
+              ${fields.map(f => {
+                const match = modSubs.find(s => Number(s.urutan) === Number(f.URUTAN) || String(s.label).trim() === String(f.LABEL_FIELD).trim());
+                const isDone = !!match;
+                return `
+                  <div class="border ${isDone ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/60'} rounded-xl p-3.5 flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="text-sm font-semibold text-slate-800">${f.URUTAN}. ${f.LABEL_FIELD}</p>
+                      ${isDone
+                        ? `<p class="text-xs text-emerald-700 mt-0.5 truncate" title="${match.fileName.replace(/"/g, '&quot;')}">✓ ${match.fileName}</p>
+                           <p class="text-[11px] text-slate-500">${match.periodeRaw || '-'} • ${match.timestamp}</p>`
+                        : `<p class="text-xs text-rose-600 mt-0.5">Belum dikirim</p>`}
+                    </div>
+                    <button onclick="requestItemEdit('${mid}', ${f.URUTAN}, '${encodeURIComponent(f.LABEL_FIELD)}', '${encodeURIComponent(match ? match.periodeRaw : defaultPeriode)}')"
+                      class="shrink-0 text-xs font-semibold px-2.5 py-1.5 rounded-lg ${isDone ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'bg-blue-100 text-blue-700 hover:bg-blue-200'}">
+                      ${isDone ? 'Edit' : 'Upload'}
+                    </button>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("historyBody").innerHTML = filteredSubs.map(s => `
+        <tr>
+          <td class="py-2 px-2">${s.timestamp}</td>
+          <td class="py-2 px-2 font-semibold">${s.modulId}</td>
+          <td class="py-2 px-2">${s.periodeRaw || '-'}</td>
+          <td class="py-2 px-2">${s.label}</td>
+          <td class="py-2 px-2 max-w-[240px] truncate" title="${s.fileName.replace(/"/g, '&quot;')}">${s.fileName}</td>
+          <td class="py-2 px-2">
+            <button onclick="requestItemEdit('${s.modulId}', ${s.urutan}, '${encodeURIComponent(s.label)}', '${encodeURIComponent(s.periodeRaw)}')" class="text-amber-700 font-semibold hover:underline">Edit</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" class="py-4 text-center text-slate-400">Belum ada data pengiriman untuk filter ini.</td></tr>`;
+    }
+
+    function openVerifyModal(actionObj) {
+      pendingAction = actionObj;
+      document.getElementById("verifyNpsnInput").value = "";
+      document.getElementById("verifyError").classList.add("hidden");
+      document.getElementById("verifyModal").classList.remove("hidden");
+      document.getElementById("verifyNpsnInput").focus();
+    }
+
+    function executePendingAction() {
+      if (!pendingAction) return;
+      if (pendingAction.type === "form") {
+        const p = document.getElementById("periodeFilter").value;
+        const q = p && p !== "ALL" ? `&periode=${encodeURIComponent(p)}` : "";
+        window.location.href = `form.html?modul=${encodeURIComponent(pendingAction.modulId)}&npsn=${encodeURIComponent(verifiedNpsn)}${q}`;
+        return;
+      }
+      if (pendingAction.type === "edit") {
+        activeEditItem = pendingAction;
+        const mod = (detailData.modul || []).find(m => m.MODUL_ID === pendingAction.modulId);
+        document.getElementById("editModulLabel").textContent = mod ? `${mod.MODUL_ID} - ${mod.NAMA_MODUL}` : pendingAction.modulId;
+        document.getElementById("editFieldLabel").textContent = `${pendingAction.urutan}. ${pendingAction.label}`;
+        document.getElementById("editPeriodeLabel").textContent = pendingAction.periodeRaw || "TAHAP 2 JUL-DES 2026";
+        document.getElementById("editFileInput").value = "";
+        document.getElementById("editProgress").classList.add("hidden");
+        document.getElementById("editModal").classList.remove("hidden");
+      }
+      pendingAction = null;
+    }
+
+    function requestFormEdit(modulId) {
+      const actionObj = { type: "form", modulId };
+      if (verifiedNpsn === targetNpsn) {
+        pendingAction = actionObj;
+        executePendingAction();
+        return;
+      }
+      openVerifyModal(actionObj);
+    }
+
+    function requestItemEdit(modulId, urutan, encodedLabel, encodedPeriode) {
+      const actionObj = {
+        type: "edit",
+        modulId,
+        urutan: Number(urutan || 1),
+        label: decodeURIComponent(encodedLabel || ""),
+        periodeRaw: decodeURIComponent(encodedPeriode || "")
+      };
+      if (verifiedNpsn === targetNpsn) {
+        pendingAction = actionObj;
+        executePendingAction();
+        return;
+      }
+      openVerifyModal(actionObj);
+    }
+
+    document.getElementById("openVerifyBtn").addEventListener("click", () => {
+      if (verifiedNpsn === targetNpsn) {
+        alert("Mode Edit / Kirim Ulang sudah aktif. Klik tombol Edit pada item yang ingin diperbarui.");
+        return;
+      }
+      openVerifyModal(null);
+    });
+
+    document.getElementById("cancelVerifyBtn").addEventListener("click", () => {
+      document.getElementById("verifyModal").classList.add("hidden");
+      pendingAction = null;
+    });
+
+    document.getElementById("confirmVerifyBtn").addEventListener("click", () => {
+      const inputNpsn = document.getElementById("verifyNpsnInput").value.trim();
+      const errEl = document.getElementById("verifyError");
+      if (inputNpsn !== targetNpsn) {
+        errEl.textContent = "NPSN tidak cocok dengan sekolah ini!";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      verifiedNpsn = inputNpsn;
+      document.getElementById("verifyModal").classList.add("hidden");
+      document.getElementById("verifyBanner").classList.remove("hidden");
+      executePendingAction();
+    });
+
+    document.getElementById("lockEditBtn").addEventListener("click", () => {
+      verifiedNpsn = "";
+      document.getElementById("verifyBanner").classList.add("hidden");
+    });
+
+    document.getElementById("cancelEditBtn").addEventListener("click", () => {
+      document.getElementById("editModal").classList.add("hidden");
+      activeEditItem = null;
+    });
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("saveEditBtn").addEventListener("click", async () => {
+      if (!activeEditItem || verifiedNpsn !== targetNpsn) return;
+      const fileInp = document.getElementById("editFileInput");
+      const file = fileInp.files[0];
+      if (!file) { alert("Pilih file baru terlebih dahulu."); return; }
+      if (file.size > 5 * 1024 * 1024) { alert("Ukuran file melebihi 5 MB!"); return; }
+
+      const prog = document.getElementById("editProgress");
+      prog.textContent = "Mengunggah revisi file...";
+      prog.classList.remove("hidden");
+
+      const payload = {
+        action: "submitItem",
+        modulId: activeEditItem.modulId,
+        namaSekolah: detailData.sekolah.nama,
+        npsn: verifiedNpsn,
+        periode: activeEditItem.periodeRaw || "TAHAP 2 JUL-DES 2026",
+        urutan: activeEditItem.urutan,
+        label: activeEditItem.label,
+        tipe: "file",
+        replaceMode: document.getElementById("replaceModeCheckbox").checked,
+        base64: await fileToBase64(file),
+        fileName: file.name,
+        mimeType: file.type
+      };
+
+      const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+      const out = await res.json();
+      if (!out.ok) {
+        prog.textContent = "Gagal: " + (out.error || "Terjadi kesalahan");
+        return;
+      }
+      alert("Revisi file berhasil dikirim!");
+      document.getElementById("editModal").classList.add("hidden");
+      activeEditItem = null;
+      await loadSchoolDetail();
+    });
+
+    const pSelect = document.getElementById("periodeFilter");
+    if (["ALL", "TAHAP 2", "TAHAP 1"].includes(initialPeriode)) {
+      pSelect.value = initialPeriode;
+    }
+    pSelect.addEventListener("change", renderAll);
+    loadSchoolDetail();
+  </script>
+</body>
+</html>
