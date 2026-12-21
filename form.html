@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Form Pelaporan — Cilebar EduData</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+      <a href="index.html" class="font-semibold text-blue-600 text-sm hover:underline">← Kembali ke Beranda</a>
+      <span class="text-xs text-slate-500 font-medium">Cilebar EduData v2.0</span>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-sm space-y-6">
+      <div>
+        <h1 id="modulTitle" class="text-2xl font-bold text-slate-900">Memuat Form...</h1>
+        <p id="modulDesc" class="text-sm text-slate-500 mt-1"></p>
+      </div>
+
+      <div id="deadlineBanner" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-4 py-3 text-sm font-medium"></div>
+
+      <div class="grid md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Sekolah *</label>
+          <select id="sekolahSelect" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">NPSN Sekolah (Verifikasi) *</label>
+          <input id="npsnInput" type="text" placeholder="Masukkan 8 digit NPSN" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+          <p id="npsnStatus" class="text-xs mt-1 font-medium"></p>
+        </div>
+        <div id="periodeWrapper" class="md:col-span-2 grid grid-cols-2 gap-4 hidden">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Bulan</label>
+            <select id="bulanSelect" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+              <option>JAN</option><option>FEB</option><option>MAR</option><option>APR</option>
+              <option>MEI</option><option>JUN</option><option>JUL</option><option>AGU</option>
+              <option>SEP</option><option>OKT</option><option>NOV</option><option selected>DES</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tahun</label>
+            <input id="tahunInput" type="number" value="2026" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+          </div>
+        </div>
+      </div>
+
+      <div id="fieldsContainer" class="space-y-4"></div>
+
+      <div id="progressBox" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-4">
+        <p id="progressText" class="text-sm font-medium text-blue-800 mb-2">Menyiapkan pengiriman...</p>
+        <div class="w-full bg-blue-100 rounded-full h-2.5">
+          <div id="progressBar" class="bg-blue-600 h-2.5 rounded-full transition-all" style="width:0%"></div>
+        </div>
+      </div>
+
+      <button id="submitBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition shadow-sm">
+        Kirim Laporan Sekarang
+      </button>
+    </div>
+  </main>
+
+  <script>
+    // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+    const API_URL = "https://script.google.com/macros/s/AKfycbzjZiNTeIG7iomPVL8Bfjg444zcjjOswI9W-BSb-lsEBUvcDYVJb1c0FpAAQGpNqi4knw/exec";
+    const modulId = new URLSearchParams(window.location.search).get("modul") || "ARKAS";
+    let sekolahList = [];
+    let modulFields = [];
+    let currentModul = null;
+
+    async function init() {
+      const res = await fetch(API_URL + "?action=bootstrap");
+      const data = await res.json();
+      sekolahList = data.sekolah || [];
+      currentModul = data.modul.find(m => m.MODUL_ID === modulId);
+      modulFields = data.fields.filter(f => f.MODUL_ID === modulId);
+
+      document.getElementById("modulTitle").textContent = currentModul ? currentModul.NAMA_MODUL : modulId;
+      document.getElementById("modulDesc").textContent = currentModul ? currentModul.DESKRIPSI : "";
+      if (currentModul && currentModul.DEADLINE) {
+        const b = document.getElementById("deadlineBanner");
+        b.textContent = "Batas Waktu Pelaporan: " + String(currentModul.DEADLINE).slice(0,10);
+        b.classList.remove("hidden");
+      }
+      if (currentModul && currentModul.PERIODE_TIPE === "BULANAN") {
+        document.getElementById("periodeWrapper").classList.remove("hidden");
+      }
+
+      document.getElementById("sekolahSelect").innerHTML = `<option value="">-- Pilih Sekolah --</option>` +
+        sekolahList.map(s => `<option value="${s.nama}">${s.nama}</option>`).join("");
+
+      document.getElementById("fieldsContainer").innerHTML = modulFields.map((f, i) => {
+        if (f.TIPE_INPUT === "file") {
+          return `
+            <div class="border border-dashed border-slate-300 rounded-xl p-4 bg-slate-50/50">
+              <label class="block text-sm font-semibold text-slate-800 mb-1">${i+1}. ${f.LABEL_FIELD} <span class="text-xs font-normal text-slate-500">(Maks. 5MB • .pdf/.xls/.xlsx)</span></label>
+              <input type="file" accept=".pdf,.xls,.xlsx" data-index="${i}" class="field-input text-sm w-full" />
+            </div>`;
+        }
+        return `
+          <div>
+            <label class="block text-sm font-semibold text-slate-800 mb-1">${f.LABEL_FIELD}</label>
+            <input type="${f.TIPE_INPUT || 'text'}" data-index="${i}" class="field-input w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>`;
+      }).join("");
+    }
+
+    function checkNpsn() {
+      const nama = document.getElementById("sekolahSelect").value;
+      const npsn = document.getElementById("npsnInput").value.trim();
+      const s = sekolahList.find(x => x.nama === nama && x.npsn === npsn);
+      const el = document.getElementById("npsnStatus");
+      if (!npsn) { el.textContent = ""; return false; }
+      if (s) { el.textContent = "✓ NPSN Terverifikasi"; el.className = "text-xs mt-1 font-medium text-emerald-600"; return true; }
+      el.textContent = "✗ NPSN tidak cocok dengan sekolah yang dipilih"; el.className = "text-xs mt-1 font-medium text-rose-600"; return false;
+    }
+
+    document.getElementById("sekolahSelect").addEventListener("change", checkNpsn);
+    document.getElementById("npsnInput").addEventListener("input", checkNpsn);
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("submitBtn").addEventListener("click", async () => {
+      if (!checkNpsn()) { alert("Pastikan Nama Sekolah dan NPSN sudah cocok!"); return; }
+      const inputs = Array.from(document.querySelectorAll(".field-input"));
+      const items = [];
+      for (const inp of inputs) {
+        const f = modulFields[Number(inp.dataset.index)];
+        if (f.TIPE_INPUT === "file" && inp.files[0]) {
+          if (inp.files[0].size > 5 * 1024 * 1024) { alert(`File ${f.LABEL_FIELD} melebihi 5 MB!`); return; }
+          items.push({ f, file: inp.files[0] });
+        } else if (f.TIPE_INPUT !== "file" && inp.value.trim()) {
+          items.push({ f, value: inp.value.trim() });
+        }
+      }
+      if (!items.length) { alert("Pilih minimal 1 file atau isi 1 data sebelum mengirim."); return; }
+
+      const periode = currentModul?.PERIODE_TIPE === "BULANAN"
+        ? `${document.getElementById("bulanSelect").value} ${document.getElementById("tahunInput").value}`
+        : "";
+
+      const box = document.getElementById("progressBox");
+      const bar = document.getElementById("progressBar");
+      const txt = document.getElementById("progressText");
+      box.classList.remove("hidden");
+
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        txt.textContent = `Mengirim ${i+1}/${items.length}: ${item.f.LABEL_FIELD}...`;
+        const payload = {
+          action: "submitItem",
+          modulId,
+          namaSekolah: document.getElementById("sekolahSelect").value,
+          npsn: document.getElementById("npsnInput").value.trim(),
+          periode,
+          urutan: item.f.URUTAN,
+          label: item.f.LABEL_FIELD,
+          tipe: item.f.TIPE_INPUT
+        };
+        if (item.file) {
+          payload.base64 = await fileToBase64(item.file);
+          payload.fileName = item.file.name;
+          payload.mimeType = item.file.type;
+        } else {
+          payload.value = item.value;
+        }
+        await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+        bar.style.width = `${Math.round(((i+1)/items.length)*100)}%`;
+      }
+      txt.textContent = "✓ Semua data berhasil dikirim dan diarsipkan dengan aman!";
+      alert("Laporan berhasil dikirim!");
+    });
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — Cilebar EduData</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl p-8 w-full max-w-sm shadow-sm space-y-4">
+      <h1 class="text-xl font-bold text-slate-900 text-center">Login Admin Kecamatan</h1>
+      <p class="text-xs text-center text-slate-500">Masukkan PIN Admin yang diatur di Script Properties</p>
+      <input id="pinInput" type="password" placeholder="Masukkan PIN Admin" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm" />
+      <button id="loginBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition">Masuk Panel Admin</button>
+    </div>
+  </div>
+
+  <div id="panelView" class="hidden max-w-5xl mx-auto px-4 py-8 space-y-6">
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">Admin &amp; Config Panel</h1>
+        <p class="text-xs text-slate-500">Kelola informasi berjalan (ticker) dan status modul secara live.</p>
+      </div>
+      <a href="index.html" class="text-sm text-blue-600 font-semibold hover:underline">Lihat Landing Page →</a>
+    </div>
+
+    <!-- Pengaturan Ticker -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
+      <h2 class="font-bold text-slate-900">Pengaturan Informasi Berjalan (Ticker)</h2>
+      <input id="tickerInput" type="text" class="w-full border border-slate-300 rounded-xl px-4 py-2 text-sm" placeholder="Ketik pengumuman untuk halaman utama..." />
+      <div class="flex items-center justify-between">
+        <label class="text-sm flex items-center gap-2"><input id="tickerActive" type="checkbox" /> Tampilkan Ticker</label>
+        <button id="saveTickerBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">Simpan &amp; Tampilkan Live</button>
+      </div>
+    </div>
+
+    <!-- Daftar Modul -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+      <h2 class="font-bold text-slate-900 mb-4">Manajemen Modul Aktif</h2>
+      <div id="adminModulList" class="divide-y divide-slate-100"></div>
+    </div>
+  </div>
+
+  <script>
+    // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+    const API_URL = "https://script.google.com/macros/s/AKfycbzjZiNTeIG7iomPVL8Bfjg444zcjjOswI9W-BSb-lsEBUvcDYVJb1c0FpAAQGpNqi4knw/exec";
+    let adminToken = "";
+
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "adminLogin", pin: document.getElementById("pinInput").value })
+      });
+      const data = await res.json();
+      if (!data.ok) { alert(data.error); return; }
+      adminToken = data.token;
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("panelView").classList.remove("hidden");
+      loadAdmin();
+    });
+
+    async function loadAdmin() {
+      const res = await fetch(API_URL + "?action=bootstrap");
+      const data = await res.json();
+      document.getElementById("tickerInput").value = data.ticker.text || "";
+      document.getElementById("tickerActive").checked = !!data.ticker.active;
+      document.getElementById("adminModulList").innerHTML = data.modul.map(m => {
+        const active = String(m.STATUS_AKTIF).toUpperCase() === "TRUE";
+        return `
+          <div class="py-3 flex items-center justify-between">
+            <div>
+              <p class="font-semibold">${m.NAMA_MODUL} <span class="text-xs text-slate-400">(${m.MODUL_ID})</span></p>
+              <p class="text-xs text-slate-500">Batas: ${m.DEADLINE ? String(m.DEADLINE).slice(0,10) : '-'} • ${m.PERIODE_TIPE}</p>
+            </div>
+            <button onclick="toggleModul('${m.MODUL_ID}', ${!active})" class="px-3 py-1.5 rounded-full text-xs font-semibold ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+              ${active ? 'Aktif (Klik untuk Tutup)' : 'Nonaktif (Klik untuk Buka)'}
+            </button>
+          </div>`;
+      }).join("");
+    }
+
+    document.getElementById("saveTickerBtn").addEventListener("click", async () => {
+      await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "updateTicker",
+          token: adminToken,
+          text: document.getElementById("tickerInput").value,
+          active: document.getElementById("tickerActive").checked
+        })
+      });
+      alert("Ticker berhasil diperbarui!");
+    });
+
+    async function toggleModul(modulId, active) {
+      await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "toggleModul", token: adminToken, modulId, active })
+      });
+      loadAdmin();
+    }
+  </script>
+</body>
+</html>

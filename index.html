@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cilebar EduData — Portal Pelaporan Pendidikan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes marquee { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+    .animate-marquee { display: inline-block; white-space: nowrap; animation: marquee 25s linear infinite; }
+    .animate-marquee:hover { animation-play-state: paused; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
+
+  <!-- Running Text / Ticker Informasi -->
+  <div id="tickerBar" class="hidden bg-blue-600 text-white text-sm py-2 overflow-hidden">
+    <div id="tickerText" class="animate-marquee font-medium"></div>
+  </div>
+
+  <!-- Navbar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-teal-500 flex items-center justify-center text-white font-bold shadow-sm">
+          CE
+        </div>
+        <div>
+          <h1 class="font-bold text-slate-900 leading-tight">Cilebar EduData</h1>
+          <p class="text-xs text-slate-500">Kecamatan Cilebar • Kabupaten Karawang</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4 text-sm">
+        <a href="index.html" class="font-semibold text-blue-600">Beranda</a>
+        <a href="#monitoring" class="text-slate-600 hover:text-blue-600 hidden sm:inline">Monitoring</a>
+        <a href="admin.html" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-lg font-medium transition shadow-sm">Panel Admin</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8 space-y-8">
+    <!-- Hero -->
+    <section class="bg-gradient-to-r from-sky-50 via-white to-teal-50 border border-sky-100 rounded-2xl p-8 md:p-10 text-center shadow-sm">
+      <span class="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 mb-3">● Sistem Aktif &amp; Real-Time</span>
+      <h2 class="text-2xl md:text-3xl font-bold text-slate-900">Platform Pelaporan Data Pendidikan Kecamatan Cilebar</h2>
+      <p class="text-slate-600 mt-2 max-w-2xl mx-auto">Pusat pelaporan terpadu data Dapodik &amp; ARKAS tingkat Sekolah Dasar se-Kecamatan Cilebar dengan pengarsipan otomatis ber-timestamp.</p>
+    </section>
+
+    <!-- Daftar Modul & Batas Waktu -->
+    <section>
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">Modul Pelaporan &amp; Batas Waktu</h3>
+      </div>
+      <div id="modulContainer" class="grid md:grid-cols-2 gap-4">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 text-slate-400">Memuat modul aktif...</div>
+      </div>
+    </section>
+
+    <!-- Ringkasan Statistik -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-4" id="statsContainer">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <p class="text-xs font-semibold text-slate-500">Total Sekolah Dasar</p>
+        <p id="statTotal" class="text-2xl font-bold text-slate-900 mt-1">-</p>
+      </div>
+      <div class="bg-white border border-emerald-100 rounded-2xl p-5 shadow-sm">
+        <p class="text-xs font-semibold text-emerald-600">Sudah Melapor (Lengkap)</p>
+        <p id="statLengkap" class="text-2xl font-bold text-emerald-700 mt-1">-</p>
+      </div>
+      <div class="bg-white border border-amber-100 rounded-2xl p-5 shadow-sm">
+        <p class="text-xs font-semibold text-amber-600">Sebagian</p>
+        <p id="statSebagian" class="text-2xl font-bold text-amber-700 mt-1">-</p>
+      </div>
+      <div class="bg-white border border-rose-100 rounded-2xl p-5 shadow-sm">
+        <p class="text-xs font-semibold text-rose-600">Belum Melapor</p>
+        <p id="statBelum" class="text-2xl font-bold text-rose-700 mt-1">-</p>
+      </div>
+    </section>
+
+    <!-- Papan Monitoring -->
+    <section id="monitoring" class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+        <div>
+          <h3 class="font-bold text-lg text-slate-900">Papan Monitoring Status Pelaporan</h3>
+          <p class="text-xs text-slate-500">Demi privasi, tautan unduh file hanya dapat diakses oleh Admin Kecamatan.</p>
+        </div>
+        <input id="searchInput" type="text" placeholder="Cari Nama Sekolah atau NPSN..." class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm w-full md:w-72 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead id="monitorHead" class="bg-slate-50 text-slate-600 border-b"></thead>
+          <tbody id="monitorBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-6xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
+    &copy; 2026 Cilebar EduData • Platform Pelaporan Data Pendidikan Kec. Cilebar v2.0
+  </footer>
+
+  <script>
+    // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+    const API_URL = "https://script.google.com/macros/s/AKfycbzjZiNTeIG7iomPVL8Bfjg444zcjjOswI9W-BSb-lsEBUvcDYVJb1c0FpAAQGpNqi4knw/exec";
+    let globalData = null;
+
+    async function loadData() {
+      try {
+        const res = await fetch(API_URL + "?action=bootstrap");
+        globalData = await res.json();
+        if (!globalData.ok) return;
+
+        if (globalData.ticker.active && globalData.ticker.text) {
+          document.getElementById("tickerBar").classList.remove("hidden");
+          document.getElementById("tickerText").textContent = "INFORMASI TERKINI: " + globalData.ticker.text;
+        }
+
+        const activeModuls = globalData.modul.filter(m => String(m.STATUS_AKTIF).toUpperCase() === "TRUE");
+        document.getElementById("modulContainer").innerHTML = activeModuls.map(m => {
+          const deadlineText = m.DEADLINE ? `Batas Waktu: ${String(m.DEADLINE).slice(0,10)}` : 'Tanpa Batas Waktu';
+          return `
+            <div class="bg-white border border-slate-200 hover:border-blue-400 transition rounded-2xl p-6 shadow-sm flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">${deadlineText}</span>
+                  <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700">${m.PERIODE_TIPE || 'UMUM'}</span>
+                </div>
+                <h4 class="text-xl font-bold text-slate-900">${m.NAMA_MODUL}</h4>
+                <p class="text-sm text-slate-600 mt-1">${m.DESKRIPSI || ''}</p>
+              </div>
+              <a href="form.html?modul=${encodeURIComponent(m.MODUL_ID)}" class="inline-flex justify-center items-center bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition">
+                Mulai Lapor ${m.MODUL_ID} →
+              </a>
+            </div>
+          `;
+        }).join("");
+
+        // Hitung Statistik
+        const total = globalData.monitoring.length;
+        let lengkap = 0, sebagian = 0, belum = 0;
+        globalData.monitoring.forEach(r => {
+          const count = activeModuls.filter(m => r.status[m.MODUL_ID] === "Sudah").length;
+          if (activeModuls.length > 0 && count === activeModuls.length) lengkap++;
+          else if (count > 0) sebagian++;
+          else belum++;
+        });
+        document.getElementById("statTotal").textContent = total;
+        document.getElementById("statLengkap").textContent = lengkap;
+        document.getElementById("statSebagian").textContent = sebagian;
+        document.getElementById("statBelum").textContent = belum;
+
+        renderTable("");
+      } catch (err) {
+        document.getElementById("modulContainer").innerHTML = `<div class="bg-rose-50 border border-rose-200 text-rose-700 p-4 rounded-xl text-sm">Gagal memuat data dari server. Pastikan <code>API_URL</code> sudah diisi dengan benar.</div>`;
+      }
+    }
+
+    function renderTable(keyword) {
+      const activeModuls = globalData.modul.filter(m => String(m.STATUS_AKTIF).toUpperCase() === "TRUE");
+      document.getElementById("monitorHead").innerHTML = `
+        <tr>
+          <th class="py-3 px-3">NPSN</th>
+          <th class="py-3 px-3">Nama Sekolah</th>
+          ${activeModuls.map(m => `<th class="py-3 px-3">${m.MODUL_ID}</th>`).join("")}
+          <th class="py-3 px-3">Update Terakhir</th>
+        </tr>
+      `;
+      const q = keyword.toLowerCase();
+      const rows = globalData.monitoring.filter(r => r.nama.toLowerCase().includes(q) || r.npsn.includes(q));
+      document.getElementById("monitorBody").innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-mono text-xs">${r.npsn}</td>
+          <td class="py-3 px-3 font-medium">${r.nama}</td>
+          ${activeModuls.map(m => {
+            const ok = r.status[m.MODUL_ID] === "Sudah";
+            return `<td class="py-3 px-3"><span class="text-xs font-semibold px-2.5 py-1 rounded-full ${ok ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${ok ? '✓ Sudah' : 'Belum'}</span></td>`;
+          }).join("")}
+          <td class="py-3 px-3 text-slate-500 text-xs">${r.lastUpdate}</td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("searchInput").addEventListener("input", e => renderTable(e.target.value));
+    loadData();
+  </script>
+</body>
+</html>
