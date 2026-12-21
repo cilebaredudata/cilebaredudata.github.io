@@ -13,18 +13,14 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
 
-  <!-- Running Text / Ticker Informasi -->
   <div id="tickerBar" class="hidden bg-blue-600 text-white text-sm py-2 overflow-hidden">
     <div id="tickerText" class="animate-marquee font-medium"></div>
   </div>
 
-  <!-- Navbar -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
     <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-teal-500 flex items-center justify-center text-white font-bold shadow-sm">
-          CE
-        </div>
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-teal-500 flex items-center justify-center text-white font-bold shadow-sm">CE</div>
         <div>
           <h1 class="font-bold text-slate-900 leading-tight">Cilebar EduData</h1>
           <p class="text-xs text-slate-500">Kecamatan Cilebar • Kabupaten Karawang</p>
@@ -39,25 +35,20 @@
   </header>
 
   <main class="max-w-6xl mx-auto px-4 py-8 space-y-8">
-    <!-- Hero -->
     <section class="bg-gradient-to-r from-sky-50 via-white to-teal-50 border border-sky-100 rounded-2xl p-8 md:p-10 text-center shadow-sm">
       <span class="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 mb-3">● Sistem Aktif &amp; Real-Time</span>
       <h2 class="text-2xl md:text-3xl font-bold text-slate-900">Platform Pelaporan Data Pendidikan Kecamatan Cilebar</h2>
       <p class="text-slate-600 mt-2 max-w-2xl mx-auto">Pusat pelaporan terpadu data Dapodik &amp; ARKAS tingkat Sekolah Dasar se-Kecamatan Cilebar dengan pengarsipan otomatis ber-timestamp.</p>
     </section>
 
-    <!-- Daftar Modul & Batas Waktu -->
     <section>
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">Modul Pelaporan &amp; Batas Waktu</h3>
-      </div>
+      <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3">Modul Pelaporan &amp; Batas Waktu</h3>
       <div id="modulContainer" class="grid md:grid-cols-2 gap-4">
         <div class="bg-white p-6 rounded-2xl border border-slate-200 text-slate-400">Memuat modul aktif...</div>
       </div>
     </section>
 
-    <!-- Ringkasan Statistik -->
-    <section class="grid grid-cols-2 md:grid-cols-4 gap-4" id="statsContainer">
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-4">
       <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
         <p class="text-xs font-semibold text-slate-500">Total Sekolah Dasar</p>
         <p id="statTotal" class="text-2xl font-bold text-slate-900 mt-1">-</p>
@@ -76,7 +67,6 @@
       </div>
     </section>
 
-    <!-- Papan Monitoring -->
     <section id="monitoring" class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
         <div>
@@ -95,11 +85,10 @@
   </main>
 
   <footer class="max-w-6xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    &copy; 2026 Cilebar EduData • Platform Pelaporan Data Pendidikan Kec. Cilebar v2.0
+    &copy; 2026 Cilebar EduData • Platform Pelaporan Data Pendidikan Kec. Cilebar v2.1
   </footer>
 
   <script>
-    // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
     const API_URL = "https://script.google.com/macros/s/AKfycbzjZiNTeIG7iomPVL8Bfjg444zcjjOswI9W-BSb-lsEBUvcDYVJb1c0FpAAQGpNqi4knw/exec";
     let globalData = null;
 
@@ -134,7 +123,6 @@
           `;
         }).join("");
 
-        // Hitung Statistik
         const total = globalData.monitoring.length;
         let lengkap = 0, sebagian = 0, belum = 0;
         globalData.monitoring.forEach(r => {
@@ -150,7 +138,7 @@
 
         renderTable("");
       } catch (err) {
-        document.getElementById("modulContainer").innerHTML = `<div class="bg-rose-50 border border-rose-200 text-rose-700 p-4 rounded-xl text-sm">Gagal memuat data dari server. Pastikan <code>API_URL</code> sudah diisi dengan benar.</div>`;
+        document.getElementById("modulContainer").innerHTML = `<div class="bg-rose-50 border border-rose-200 text-rose-700 p-4 rounded-xl text-sm">Gagal memuat data dari server.</div>`;
       }
     }
 

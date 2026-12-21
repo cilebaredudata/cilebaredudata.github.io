@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Panel — Cilebar EduData</title>
+  <title>Admin Panel — Cilebar EduData v2.1</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
@@ -16,16 +16,16 @@
     </div>
   </div>
 
-  <div id="panelView" class="hidden max-w-5xl mx-auto px-4 py-8 space-y-6">
+  <div id="panelView" class="hidden max-w-6xl mx-auto px-4 py-8 space-y-6">
     <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold text-slate-900">Admin &amp; Config Panel</h1>
-        <p class="text-xs text-slate-500">Kelola informasi berjalan (ticker) dan status modul secara live.</p>
+        <h1 class="text-2xl font-bold text-slate-900">Admin &amp; Config Panel v2.1</h1>
+        <p class="text-xs text-slate-500">Kelola ticker, tipe/opsi periode modul, deadline, form builder, dan log arsip.</p>
       </div>
       <a href="index.html" class="text-sm text-blue-600 font-semibold hover:underline">Lihat Landing Page →</a>
     </div>
 
-    <!-- Pengaturan Ticker -->
+    <!-- Ticker -->
     <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
       <h2 class="font-bold text-slate-900">Pengaturan Informasi Berjalan (Ticker)</h2>
       <input id="tickerInput" type="text" class="w-full border border-slate-300 rounded-xl px-4 py-2 text-sm" placeholder="Ketik pengumuman untuk halaman utama..." />
@@ -35,17 +35,78 @@
       </div>
     </div>
 
-    <!-- Daftar Modul -->
-    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-      <h2 class="font-bold text-slate-900 mb-4">Manajemen Modul Aktif</h2>
-      <div id="adminModulList" class="divide-y divide-slate-100"></div>
+    <!-- Edit / Tambah Modul -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+      <h2 class="font-bold text-slate-900">Tambah / Edit Modul &amp; Periode</h2>
+      <div class="grid md:grid-cols-3 gap-3">
+        <input id="mId" placeholder="MODUL_ID (cth: ARKAS)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <input id="mNama" placeholder="Nama Modul" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <input id="mDesk" placeholder="Deskripsi singkat" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <select id="mPeriodeTipe" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+          <option value="SEMESTER">SEMESTER</option>
+          <option value="BULANAN">BULANAN</option>
+          <option value="NONE">NONE (Tanpa Periode)</option>
+        </select>
+        <input id="mOpsiPeriode" placeholder="Opsi Periode (pisah koma, cth: SEMESTER 1,SEMESTER 2)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <input id="mDeadline" type="date" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <input id="mFolder" placeholder="Folder Drive (cth: 02_ARKAS)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <input id="mSheetLog" placeholder="Sheet Log (cth: LOG_ARKAS)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <input id="mUrutan" type="number" value="1" placeholder="Urutan" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+      </div>
+      <div class="flex items-center justify-between">
+        <label class="text-sm flex items-center gap-2"><input id="mActive" type="checkbox" checked /> Modul Aktif</label>
+        <button id="saveModulBtn" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2 rounded-lg transition">Simpan Modul</button>
+      </div>
+      <div id="adminModulList" class="divide-y divide-slate-100 border-t pt-3"></div>
+    </div>
+
+    <!-- Form Builder -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <h2 class="font-bold text-slate-900">Form Builder (CONFIG_FIELDS)</h2>
+        <select id="builderModulSelect" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+      </div>
+      <div class="grid md:grid-cols-4 gap-3">
+        <input id="fLabel" placeholder="Label Field (cth: Rekening Koran)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <select id="fTipe" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+          <option value="file">file</option>
+          <option value="text">text</option>
+          <option value="number">number</option>
+          <option value="select">select</option>
+        </select>
+        <input id="fOpsi" placeholder="Opsi Dropdown (jika select)" class="border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <div class="flex gap-2">
+          <input id="fUrutan" type="number" value="1" class="w-20 border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <button id="addFieldBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg">+ Field</button>
+        </div>
+      </div>
+      <div id="fieldList" class="divide-y divide-slate-100"></div>
+    </div>
+
+    <!-- Rekap & Link Drive Admin -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <h2 class="font-bold text-slate-900">Rekap Kiriman &amp; Link Drive (Khusus Admin)</h2>
+        <div class="flex gap-2">
+          <select id="logModulSelect" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+          <button id="loadLogsBtn" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold px-4 py-2 rounded-lg">Muat Log</button>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-50 border-b">
+            <tr><th class="py-2 px-2">Waktu</th><th class="py-2 px-2">Sekolah</th><th class="py-2 px-2">Periode</th><th class="py-2 px-2">Field</th><th class="py-2 px-2">File/Nilai</th><th class="py-2 px-2">Drive</th></tr>
+          </thead>
+          <tbody id="logBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
   <script>
-    // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
     const API_URL = "https://script.google.com/macros/s/AKfycbzjZiNTeIG7iomPVL8Bfjg444zcjjOswI9W-BSb-lsEBUvcDYVJb1c0FpAAQGpNqi4knw/exec";
     let adminToken = "";
+    let cacheData = null;
 
     document.getElementById("loginBtn").addEventListener("click", async () => {
       const res = await fetch(API_URL, {
@@ -62,22 +123,102 @@
 
     async function loadAdmin() {
       const res = await fetch(API_URL + "?action=bootstrap");
-      const data = await res.json();
-      document.getElementById("tickerInput").value = data.ticker.text || "";
-      document.getElementById("tickerActive").checked = !!data.ticker.active;
-      document.getElementById("adminModulList").innerHTML = data.modul.map(m => {
+      cacheData = await res.json();
+      document.getElementById("tickerInput").value = cacheData.ticker.text || "";
+      document.getElementById("tickerActive").checked = !!cacheData.ticker.active;
+
+      const modOpts = cacheData.modul.map(m => `<option value="${m.MODUL_ID}">${m.MODUL_ID} - ${m.NAMA_MODUL}</option>`).join("");
+      document.getElementById("builderModulSelect").innerHTML = modOpts;
+      document.getElementById("logModulSelect").innerHTML = modOpts;
+
+      document.getElementById("adminModulList").innerHTML = cacheData.modul.map(m => {
         const active = String(m.STATUS_AKTIF).toUpperCase() === "TRUE";
         return `
-          <div class="py-3 flex items-center justify-between">
+          <div class="py-3 flex flex-col md:flex-row md:items-center justify-between gap-2">
             <div>
               <p class="font-semibold">${m.NAMA_MODUL} <span class="text-xs text-slate-400">(${m.MODUL_ID})</span></p>
-              <p class="text-xs text-slate-500">Batas: ${m.DEADLINE ? String(m.DEADLINE).slice(0,10) : '-'} • ${m.PERIODE_TIPE}</p>
+              <p class="text-xs text-slate-500">Batas: ${m.DEADLINE ? String(m.DEADLINE).slice(0,10) : '-'} • ${m.PERIODE_TIPE} • Opsi: ${m.OPSI_PERIODE || '(default)'}</p>
             </div>
-            <button onclick="toggleModul('${m.MODUL_ID}', ${!active})" class="px-3 py-1.5 rounded-full text-xs font-semibold ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
-              ${active ? 'Aktif (Klik untuk Tutup)' : 'Nonaktif (Klik untuk Buka)'}
-            </button>
+            <div class="flex items-center gap-2">
+              <button onclick="fillModul('${m.MODUL_ID}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200">Edit</button>
+              <button onclick="toggleModul('${m.MODUL_ID}', ${!active})" class="px-3 py-1.5 rounded-full text-xs font-semibold ${active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                ${active ? 'Aktif' : 'Nonaktif'}
+              </button>
+            </div>
           </div>`;
       }).join("");
+
+      renderFields();
+    }
+
+    function fillModul(modulId) {
+      const m = cacheData.modul.find(x => x.MODUL_ID === modulId);
+      if (!m) return;
+      document.getElementById("mId").value = m.MODUL_ID || "";
+      document.getElementById("mNama").value = m.NAMA_MODUL || "";
+      document.getElementById("mDesk").value = m.DESKRIPSI || "";
+      document.getElementById("mPeriodeTipe").value = m.PERIODE_TIPE || "SEMESTER";
+      document.getElementById("mOpsiPeriode").value = m.OPSI_PERIODE || "";
+      document.getElementById("mDeadline").value = m.DEADLINE ? String(m.DEADLINE).slice(0,10) : "";
+      document.getElementById("mFolder").value = m.FOLDER_DRIVE || "";
+      document.getElementById("mSheetLog").value = m.SHEET_LOG || "";
+      document.getElementById("mUrutan").value = m.URUTAN || 1;
+      document.getElementById("mActive").checked = String(m.STATUS_AKTIF).toUpperCase() === "TRUE";
+    }
+
+    document.getElementById("saveModulBtn").addEventListener("click", async () => {
+      const payload = {
+        action: "saveModul",
+        token: adminToken,
+        modulId: document.getElementById("mId").value.trim(),
+        namaModul: document.getElementById("mNama").value.trim(),
+        deskripsi: document.getElementById("mDesk").value.trim(),
+        periodeTipe: document.getElementById("mPeriodeTipe").value,
+        opsiPeriode: document.getElementById("mOpsiPeriode").value.trim(),
+        deadline: document.getElementById("mDeadline").value,
+        folderDrive: document.getElementById("mFolder").value.trim(),
+        sheetLog: document.getElementById("mSheetLog").value.trim(),
+        urutan: Number(document.getElementById("mUrutan").value || 1),
+        active: document.getElementById("mActive").checked
+      };
+      await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+      alert("Modul tersimpan!");
+      loadAdmin();
+    });
+
+    function renderFields() {
+      const mid = document.getElementById("builderModulSelect").value;
+      const list = (cacheData?.fields || []).filter(f => f.MODUL_ID === mid);
+      document.getElementById("fieldList").innerHTML = list.map(f => `
+        <div class="py-2 flex items-center justify-between text-sm">
+          <span><b>${f.URUTAN}.</b> ${f.LABEL_FIELD} <span class="text-xs text-slate-400">[${f.TIPE_INPUT}]</span></span>
+          <button onclick="deleteField('${f.FIELD_ID}')" class="text-rose-600 text-xs font-semibold hover:underline">Hapus</button>
+        </div>
+      `).join("") || `<p class="text-xs text-slate-400 py-2">Belum ada field.</p>`;
+    }
+
+    document.getElementById("builderModulSelect").addEventListener("change", renderFields);
+
+    document.getElementById("addFieldBtn").addEventListener("click", async () => {
+      const payload = {
+        action: "addField",
+        token: adminToken,
+        modulId: document.getElementById("builderModulSelect").value,
+        labelField: document.getElementById("fLabel").value.trim(),
+        tipeInput: document.getElementById("fTipe").value,
+        opsiDropdown: document.getElementById("fOpsi").value.trim(),
+        urutan: Number(document.getElementById("fUrutan").value || 1),
+        wajib: false
+      };
+      if (!payload.labelField) { alert("Isi label field dulu."); return; }
+      await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+      document.getElementById("fLabel").value = "";
+      loadAdmin();
+    });
+
+    async function deleteField(fieldId) {
+      await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "deleteField", token: adminToken, fieldId }) });
+      loadAdmin();
     }
 
     document.getElementById("saveTickerBtn").addEventListener("click", async () => {
@@ -100,6 +241,23 @@
       });
       loadAdmin();
     }
+
+    document.getElementById("loadLogsBtn").addEventListener("click", async () => {
+      const mid = document.getElementById("logModulSelect").value;
+      const res = await fetch(`${API_URL}?action=adminLogs&token=${encodeURIComponent(adminToken)}&modulId=${encodeURIComponent(mid)}`);
+      const data = await res.json();
+      if (!data.ok) { alert(data.error); return; }
+      document.getElementById("logBody").innerHTML = (data.logs || []).map(l => `
+        <tr>
+          <td class="py-2 px-2">${l.TIMESTAMP || '-'}</td>
+          <td class="py-2 px-2">${l.NAMA_SEKOLAH || '-'}</td>
+          <td class="py-2 px-2">${l.PERIODE || '-'}</td>
+          <td class="py-2 px-2">${l.LABEL_FIELD || '-'}</td>
+          <td class="py-2 px-2">${l.VALUE_OR_FILENAME || '-'}</td>
+          <td class="py-2 px-2">${l.DRIVE_URL && l.DRIVE_URL !== '-' ? `<a href="${l.DRIVE_URL}" target="_blank" class="text-blue-600 underline">Buka</a>` : '-'}</td>
+        </tr>
+      `).join("");
+    });
   </script>
 </body>
 </html>
